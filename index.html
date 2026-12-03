@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REVALO ID — هویت دیجیتال محصول</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#19243a;--line:#283650;--text:#edf3ff;--muted:#9aabc5;--cyan:#55d6c2;--good:#4bd39b;--red:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#182b46 0,transparent 32%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.75}
+.wrap{max-width:1000px;margin:auto;padding:22px 14px 60px}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:27px;font-weight:900}.brand span{color:var(--cyan)}.muted,small{color:var(--muted);font-size:12px}
+.pill{border:1px solid #24675f;color:var(--cyan);border-radius:30px;padding:4px 11px;font-size:12px}
+.hero,.panel{background:rgba(18,26,45,.96);border:1px solid var(--line);border-radius:19px;padding:20px;margin:17px 0}
+.hero{background:linear-gradient(120deg,#172b43,#132039 65%,#173c42);border-color:#2a5260}.hero h1{font-size:clamp(24px,4vw,36px);margin:5px 0}.hero p{color:#b8c9dc}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab,button{cursor:pointer;border:0;border-radius:11px;padding:10px 15px;font:inherit;font-weight:bold}
+.tab,.secondary{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.tab.active,.primary{background:var(--cyan);color:#08221f}
+input,select,textarea{width:100%;background:#0d1526;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);font:inherit}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.search{display:flex;gap:9px}.search input{flex:1}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.notice{background:#302719;border:1px solid #66502c;color:#ffe0a6;padding:12px;border-radius:12px;font-size:12px;margin:12px 0}
+.idbox,.record,.stat{background:#0d1729;border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}
+.id{font-size:clamp(18px,4vw,26px);font-weight:900;direction:ltr;text-align:right;color:var(--cyan);overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat b{display:block;color:var(--cyan);font-size:23px}
+.record{border-right:3px solid var(--cyan)}.record small{display:block}.empty{text-align:center;color:var(--muted);padding:22px}
+#authStatus{font-size:12px;color:var(--muted)}.good{color:var(--good)}.err{color:var(--red)}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.search{flex-direction:column}.search button{width:100%}.wrap{padding:14px 10px 40px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">REVA<span>LO</span> ID</div><div class="muted">هویت دیجیتال و تاریخچه عمر محصولات</div></div><span class="pill">ONLINE MVP · 0.2</span></header>
+<section class="hero"><span class="pill">GLOBAL PRODUCT IDENTITY</span><h1>هر محصول، یک هویت دائمی.</h1><p>شناسه جهانی محصول را جستجو کن یا پرونده دیجیتال تازه بساز.</p>
+<div class="search"><input id="searchId" placeholder="شناسه محصول، مثلاً RV-..." autocomplete="off"><button class="primary" onclick="lookup()">جستجوی شناسه</button></div></section>
+
+<section class="panel" id="authPanel"><div class="row"><h2>حساب کاربری</h2><span id="authStatus">در حال بررسی اتصال…</span></div>
+<div id="configWarning" class="notice hidden">اتصال پایگاه داده هنوز تنظیم نشده است. ابتدا فایل README_FA را بخوان و آدرس پروژه و کلید عمومی Supabase را در ابتدای فایل وارد کن.</div>
+<div id="authForms" class="grid"><div><label>ایمیل</label><input id="email" type="email" placeholder="name@example.com"></div><div><label>رمز عبور</label><input id="password" type="password" placeholder="حداقل ۸ نویسه"></div></div>
+<div class="actions"><button class="primary" id="signupBtn" onclick="signup()">ساخت حساب</button><button class="secondary" id="loginBtn" onclick="login()">ورود</button><button class="secondary hidden" id="logoutBtn" onclick="logout()">خروج</button></div><div id="authMsg" class="muted"></div></section>
+
+<nav class="tabs"><button class="tab active" data-tab="lookupPanel" onclick="tab('lookupPanel',this)">جستجوی شناسه</button><button class="tab" data-tab="createPanel" onclick="tab('createPanel',this)">＋ ساخت شناسه</button><button class="tab" data-tab="minePanel" onclick="tab('minePanel',this)">شناسه‌های من</button></nav>
+<section id="lookupPanel" class="panel"><h2>پرونده دیجیتال محصول</h2><div id="result" class="empty">برای مشاهده سوابق، شناسه محصول را جستجو کن.</div></section>
+<section id="createPanel" class="panel hidden"><h2>ساخت شناسه جهانی جدید</h2><p class="muted">شناسه با UUID سرور ساخته می‌شود و پس از ایجاد، تغییر نمی‌کند.</p>
+<div class="grid"><div><label>نام محصول *</label><input id="pname" placeholder="مثلاً گوشی هوشمند"></div><div><label>برند</label><input id="brand" placeholder="برند"></div><div><label>مدل</label><input id="model" placeholder="مدل"></div><div><label>دسته‌بندی</label><select id="category"><option>الکترونیکی</option><option>لوازم خانگی</option><option>خودرو و حمل‌ونقل</option><option>ابزار و تجهیزات</option><option>پوشاک و کالاهای دیگر</option></select></div><div><label>شماره سریال (اختیاری)</label><input id="serial"></div><div><label>تاریخ تولید</label><input id="manufacture" type="date"></div></div>
+<label>توضیحات</label><textarea id="description" rows="3"></textarea><label>عکس محصول (اختیاری)</label><input id="photo" type="file" accept="image/*"><div class="actions"><button class="primary" onclick="createProduct()">ساخت شناسه دائمی</button></div><div id="createMsg" class="muted"></div></section>
+<section id="minePanel" class="panel hidden"><div class="row"><h2>شناسه‌های من</h2><button class="secondary" onclick="loadMine()">بروزرسانی</button></div><div id="mineList" class="empty">برای دیدن محصولاتت وارد حساب شو.</div></section>
+<div class="notice">نسخه MVP آنلاین است، اما برای استفاده عمومی باید پروژه Supabase و میزبانی رایگان را با مراحل README راه‌اندازی کنی. کلید service_role را هرگز در این صفحه قرار نده. این نسخه سوابق را فقط با افزودن رویداد جدید ثبت می‌کند؛ حذف/ویرایش رویداد از رابط کاربری وجود ندارد.</div>
+<div class="muted" style="text-align:center">REVALO ID · Online Starter 0.2</div>
+</main>
+<script>
+// فقط این دو مقدار را از Project Settings > API در Supabase بگیر.
+const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_PUBLIC_KEY";
+const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("PASTE_");
+const db = configured ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+let currentUser=null, currentProduct=null;
+const $=id=>document.getElementById(id);
+function msg(id,text,err=false){$(id).textContent=text;$(id).className=err?'err':'muted'}
+function tab(id,btn){document.querySelectorAll('main section[id$="Panel"]').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='minePanel')loadMine()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(d){return d?new Date(d).toLocaleString('fa-IR'):'—'}
+function setAuthUI(){const on=!!currentUser;$('authStatus').textContent=on?'وارد شده: '+currentUser.email:'وارد حساب نشده‌ای';$('logoutBtn').classList.toggle('hidden',!on);$('signupBtn').classList.toggle('hidden',on);$('loginBtn').classList.toggle('hidden',on);$('authForms').classList.toggle('hidden',on)}
+async function init(){if(!configured){$('configWarning').classList.remove('hidden');msg('authStatus','اتصال تنظیم نشده',true);return}const {data}=await db.auth.getSession();currentUser=data.session?.user||null;setAuthUI();db.auth.onAuthStateChange((_e,s)=>{currentUser=s?.user||null;setAuthUI()});}
+async function signup(){if(!db)return;const {error}=await db.auth.signUp({email:$('email').value,password:$('password').value});msg('authMsg',error?.message||'حساب ساخته شد. اگر تأیید ایمیل فعال است، ایمیلت را بررسی کن.',!!error)}
+async function login(){if(!db)return;const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(!error){currentUser=data.user;setAuthUI()}msg('authMsg',error?.message||'ورود موفق بود.',!!error)}
+async function logout(){await db.auth.signOut();currentUser=null;setAuthUI();msg('authMsg','از حساب خارج شدی.')}
+async function createProduct(){if(!db||!currentUser){msg('createMsg','ابتدا اتصال را تنظیم و وارد حساب شو.',true);return}
+const name=$('pname').value.trim();if(!name){msg('createMsg','نام محصول الزامی است.',true);return}
+msg('createMsg','در حال ساخت پرونده…');let photo_url=null;const file=$('photo').files[0];
+if(file){if(file.size>3*1024*1024){msg('createMsg','حجم عکس باید کمتر از ۳ مگابایت باشد.',true);return}
+const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');const path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
+const up=await db.storage.from('product-images').upload(path,file,{upsert:false});if(up.error){msg('createMsg','خطای آپلود عکس: '+up.error.message,true);return}
+photo_url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;}
+const payload={name,brand:$('brand').value.trim(),model:$('model').value.trim(),category:$('category').value,serial_number:$('serial').value.trim(),manufacture_date:$('manufacture').value||null,description:$('description').value.trim(),photo_url,created_by:currentUser.id};
+const {data,error}=await db.from('products').insert(payload).select('id,public_code').single();
+if(error){msg('createMsg','خطا: '+error.message,true);return}
+await db.from('product_events').insert({product_id:data.id,event_type:'ثبت اولیه',title:'ایجاد پرونده محصول',details:'پرونده دیجیتال ایجاد شد.',actor_id:currentUser.id,actor_label:currentUser.email});
+msg('createMsg','شناسه دائمی ساخته شد: '+data.public_code);$('pname').value='';$('brand').value='';$('model').value='';$('serial').value='';$('description').value='';$('photo').value='';loadMine();}
+async function lookup(){if(!db){msg('result','ابتدا اتصال Supabase را طبق راهنما تنظیم کن.',true);return}
+const code=$('searchId').value.trim().toUpperCase();if(!code){msg('result','شناسه را وارد کن.',true);return}
+const {data:p,error}=await db.from('products').select('*').eq('public_code',code).maybeSingle();
+if(error||!p){$('result').innerHTML='<div class="empty">شناسه پیدا نشد یا اتصال با خطا روبرو شد.</div>';return}
+const {data:events}=await db.from('product_events').select('*').eq('product_id',p.id).order('created_at',{ascending:true});
+currentProduct=p;renderProduct(p,events||[]);}
+function renderProduct(p,events){const services=events.filter(e=>e.event_type==='سرویس').length,repairs=events.filter(e=>e.event_type==='تعمیر').length;
+$('result').innerHTML=`<div class="row"><div><h2>${esc(p.name)}</h2><div class="muted">${esc(p.brand||'بدون برند')} · ${esc(p.model||'بدون مدل')}</div></div><span class="pill">${esc(p.status||'ثبت اولیه')}</span></div>
+${p.photo_url?`<img src="${esc(p.photo_url)}" alt="عکس محصول" style="width:100%;max-width:260px;border-radius:12px;margin:10px 0">`:''}
+<div class="idbox"><div class="muted">شناسه جهانی و دائمی</div><div class="id">${esc(p.public_code)}</div><button class="secondary" onclick="navigator.clipboard.writeText('${esc(p.public_code)}')">کپی شناسه</button></div>
+<div class="stats"><div class="stat"><b>${services}</b><small>سرویس</small></div><div class="stat"><b>${repairs}</b><small>تعمیر</small></div><div class="stat"><b>${events.length}</b><small>رویداد</small></div></div>
+<div class="grid"><div>دسته‌بندی: ${esc(p.category||'—')}</div><div>سریال: ${esc(p.serial_number||'—')}</div><div>تولید: ${esc(p.manufacture_date||'—')}</div><div>آخرین بروزرسانی: ${fmt(p.updated_at)}</div></div><h3>تاریخچه</h3>
+${events.slice().reverse().map(e=>`<div class="record"><b>${esc(e.event_type)} — ${esc(e.title)}</b>${esc(e.details||'')}<small>${fmt(e.created_at)} · ${esc(e.actor_label||'کاربر ثبت‌کننده')}</small></div>`).join('')||'<div class="empty">هنوز رویدادی ثبت نشده.</div>'}
+<div id="eventForm"></div>`;
+if(currentUser) $('eventForm').innerHTML=`<h3>ثبت سرویس یا تعمیر</h3><label>نوع رویداد</label><select id="evType"><option>سرویس</option><option>تعمیر</option><option>تعویض قطعه</option><option>بازرسی</option><option>تغییر وضعیت</option></select><label>عنوان</label><input id="evTitle" placeholder="مثلاً تعمیر نمایشگر"><label>قطعه مربوط</label><input id="evPart" placeholder="مثلاً نمایشگر"><label>شرح عملیات</label><textarea id="evDetails" rows="2"></textarea><button class="primary" onclick="addEvent()">ثبت رویداد</button>`;
+}
+async function addEvent(){if(!currentUser||!currentProduct)return;const title=$('evTitle').value.trim();if(!title){alert('عنوان رویداد را وارد کن.');return}
+const payload={product_id:currentProduct.id,event_type:$('evType').value,title,part_name:$('evPart').value.trim(),details:$('evDetails').value.trim(),actor_id:currentUser.id,actor_label:currentUser.email};
+const {error}=await db.from('product_events').insert(payload);if(error){alert('ثبت انجام نشد: '+error.message);return}
+const {data:p}=await db.from('products').select('*').eq('id',currentProduct.id).single();const {data:ev}=await db.from('product_events').select('*').eq('product_id',currentProduct.id).order('created_at',{ascending:true});renderProduct(p,ev||[]);}
+async function loadMine(){if(!db||!currentUser){$('mineList').textContent='برای دیدن شناسه‌ها وارد حساب شو.';return}
+const {data,error}=await db.from('products').select('id,public_code,name,brand,model,updated_at').eq('created_by',currentUser.id).order('created_at',{ascending:false});
+if(error){$('mineList').textContent=error.message;return}
+$('mineList').innerHTML=(data||[]).map(p=>`<div class="record"><div class="row"><div><b>${esc(p.name)}</b><small>${esc(p.public_code)} · ${fmt(p.updated_at)}</small></div><button class="secondary" onclick="$('searchId').value='${esc(p.public_code)}';lookup();tab('lookupPanel',document.querySelector('[data-tab=lookupPanel]'))">مشاهده</button></div></div>`).join('')||'<div class="empty">هنوز محصولی ثبت نکرده‌ای.</div>'}
+init();
+</script></body></html>
